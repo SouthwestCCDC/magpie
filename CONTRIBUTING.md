@@ -44,7 +44,7 @@
 
 ## Commits
 
-Include co-author line for AI-assisted work:
+Include a co-author trailer for AI-assisted work (include the model when known):
 ```
-Co-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>
+Co-Authored-By: <AI Tool / Model> <noreply@example.com>
 ```
