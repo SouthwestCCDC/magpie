@@ -10,8 +10,6 @@ from pydantic import BaseModel
 from magpie.config import get_settings
 from magpie.storage.exceptions import (
     ArtifactNotFoundError,
-    BlobExistsError,
-    HashMismatchError,
     InvalidArtifactPathError,
     ManifestCorruptError,
     StorageError,
@@ -47,16 +45,6 @@ async def artifact_not_found_handler(
     return _make_error_response(404, "ArtifactNotFoundError", str(exc))
 
 
-async def blob_exists_handler(request: "Request", exc: BlobExistsError) -> "JSONResponse":
-    """Handle BlobExistsError -> HTTP 409."""
-    return _make_error_response(409, "BlobExistsError", str(exc))
-
-
-async def hash_mismatch_handler(request: "Request", exc: HashMismatchError) -> "JSONResponse":
-    """Handle HashMismatchError -> HTTP 400."""
-    return _make_error_response(400, "HashMismatchError", str(exc))
-
-
 async def invalid_artifact_path_handler(
     request: "Request", exc: InvalidArtifactPathError
 ) -> "JSONResponse":
@@ -89,8 +77,6 @@ async def generic_exception_handler(request: "Request", exc: Exception) -> "JSON
 def register_exception_handlers(app: "FastAPI") -> None:
     """Register all exception handlers on a FastAPI app."""
     app.add_exception_handler(ArtifactNotFoundError, artifact_not_found_handler)
-    app.add_exception_handler(BlobExistsError, blob_exists_handler)
-    app.add_exception_handler(HashMismatchError, hash_mismatch_handler)
     app.add_exception_handler(InvalidArtifactPathError, invalid_artifact_path_handler)
     app.add_exception_handler(ManifestCorruptError, manifest_corrupt_handler)
     app.add_exception_handler(StorageError, storage_error_handler)

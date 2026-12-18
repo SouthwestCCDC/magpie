@@ -15,20 +15,8 @@ class ArtifactNotFoundError(StorageError):
     pass
 
 
-class BlobExistsError(StorageError):
-    """Blob already exists (duplicate detection)."""
-
-    pass
-
-
 class ManifestCorruptError(StorageError):
     """Manifest file is corrupted or invalid."""
-
-    pass
-
-
-class HashMismatchError(StorageError):
-    """Computed hash does not match expected hash."""
 
     pass
 
