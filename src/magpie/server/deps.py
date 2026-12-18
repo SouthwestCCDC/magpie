@@ -143,30 +143,6 @@ def require_write_scope(
         )
 
 
-def require_admin_scope_header(
-    x_magpie_scope: Annotated[str | None, Header(alias="X-Magpie-Scope")] = None,
-) -> None:
-    """Dependency that requires admin scope from Caddy forward_auth.
-
-    Checks the X-Magpie-Scope header set by Caddy's forward_auth middleware
-    and ensures the token has admin scope.
-
-    Args:
-        x_magpie_scope: Scope header value from Caddy forward_auth.
-
-    Raises:
-        HTTPException 401: If X-Magpie-Scope header is missing (unauthenticated).
-        HTTPException 403: If token has invalid or non-admin scope (insufficient permissions).
-    """
-    validated_scope = _validate_scope_header(x_magpie_scope)
-
-    if validated_scope != TokenScope.ADMIN.value:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin scope required",
-        )
-
-
 def require_read_scope(
     x_magpie_scope: Annotated[str | None, Header(alias="X-Magpie-Scope")] = None,
 ) -> None:
