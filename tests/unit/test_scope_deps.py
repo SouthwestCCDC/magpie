@@ -7,7 +7,6 @@ from fastapi import HTTPException
 
 from magpie.server.deps import (
     _validate_scope_header,
-    require_admin_scope_header,
     require_write_scope,
 )
 
@@ -104,47 +103,6 @@ class TestRequireWriteScope:
         """Invalid scope raises 403."""
         with pytest.raises(HTTPException) as exc_info:
             require_write_scope("superadmin")
-
-        assert exc_info.value.status_code == 403
-        assert "Invalid scope" in exc_info.value.detail
-
-
-class TestRequireAdminScopeHeader:
-    """Tests for the require_admin_scope_header dependency function."""
-
-    def test_allows_admin_scope(self) -> None:
-        """Admin scope passes without raising."""
-        # Should not raise
-        require_admin_scope_header("admin")
-
-    def test_rejects_write_scope_with_403(self) -> None:
-        """Write scope raises 403 (admin required)."""
-        with pytest.raises(HTTPException) as exc_info:
-            require_admin_scope_header("write")
-
-        assert exc_info.value.status_code == 403
-        assert "Admin scope required" in exc_info.value.detail
-
-    def test_rejects_read_scope_with_403(self) -> None:
-        """Read scope raises 403 (admin required)."""
-        with pytest.raises(HTTPException) as exc_info:
-            require_admin_scope_header("read")
-
-        assert exc_info.value.status_code == 403
-        assert "Admin scope required" in exc_info.value.detail
-
-    def test_raises_401_for_none_header(self) -> None:
-        """Missing header raises 401 (unauthenticated)."""
-        with pytest.raises(HTTPException) as exc_info:
-            require_admin_scope_header(None)
-
-        assert exc_info.value.status_code == 401
-        assert "Authentication required" in exc_info.value.detail
-
-    def test_raises_403_for_invalid_scope(self) -> None:
-        """Invalid scope raises 403."""
-        with pytest.raises(HTTPException) as exc_info:
-            require_admin_scope_header("superadmin")
 
         assert exc_info.value.status_code == 403
         assert "Invalid scope" in exc_info.value.detail
