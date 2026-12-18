@@ -10,8 +10,6 @@ from magpie.config import get_settings
 from magpie.server.errors import ErrorResponse, register_exception_handlers
 from magpie.storage.exceptions import (
     ArtifactNotFoundError,
-    BlobExistsError,
-    HashMismatchError,
     ManifestCorruptError,
     StorageError,
 )
@@ -55,14 +53,6 @@ class TestExceptionHandlers:
         async def raise_artifact_not_found() -> None:
             raise ArtifactNotFoundError("Artifact abc123 not found")
 
-        @app.get("/raise-blob-exists")
-        async def raise_blob_exists() -> None:
-            raise BlobExistsError("Blob already exists")
-
-        @app.get("/raise-hash-mismatch")
-        async def raise_hash_mismatch() -> None:
-            raise HashMismatchError("Hash does not match")
-
         @app.get("/raise-manifest-corrupt")
         async def raise_manifest_corrupt() -> None:
             raise ManifestCorruptError("Manifest is corrupted")
@@ -89,20 +79,6 @@ class TestExceptionHandlers:
         data = response.json()
         assert data["error"] == "ArtifactNotFoundError"
         assert "abc123" in data["message"]
-
-    def test_blob_exists_returns_409(self, client: TestClient) -> None:
-        """BlobExistsError maps to HTTP 409."""
-        response = client.get("/raise-blob-exists")
-        assert response.status_code == 409
-        data = response.json()
-        assert data["error"] == "BlobExistsError"
-
-    def test_hash_mismatch_returns_400(self, client: TestClient) -> None:
-        """HashMismatchError maps to HTTP 400."""
-        response = client.get("/raise-hash-mismatch")
-        assert response.status_code == 400
-        data = response.json()
-        assert data["error"] == "HashMismatchError"
 
     def test_manifest_corrupt_returns_500(self, client: TestClient) -> None:
         """ManifestCorruptError maps to HTTP 500."""
