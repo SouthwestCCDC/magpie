@@ -12,8 +12,6 @@ from magpie.storage.cleanup import (
 )
 from magpie.storage.exceptions import (
     ArtifactNotFoundError,
-    BlobExistsError,
-    HashMismatchError,
     ManifestCorruptError,
     StorageError,
 )
@@ -100,7 +98,5 @@ __all__ = [
     # Exceptions
     "StorageError",
     "ArtifactNotFoundError",
-    "BlobExistsError",
     "ManifestCorruptError",
-    "HashMismatchError",
 ]
