@@ -100,21 +100,14 @@ class StreamingMultipartHandler:
     def _extract_filename(self, content_disposition: bytes) -> str | None:
         """Extract filename from Content-Disposition header."""
         # Parse: Content-Disposition: form-data; name="file"; filename="artifact.bin"
-        try:
-            cd_str = content_disposition.decode("utf-8", errors="replace")
-            # Look for filename="..." (quoted) or filename=... (unquoted)
-            match = re.search(r'filename="([^"]+)"', cd_str)
-            if match:
-                return match.group(1)
-            match = re.search(r"filename=([^;\s]+)", cd_str)
-            if match:
-                return match.group(1)
-        except (UnicodeDecodeError, re.error):  # nosec B110 - Graceful degradation for malformed headers
-            # Malformed Content-Disposition header: log and skip filename extraction.
-            logger.debug(
-                "Failed to parse Content-Disposition header for filename extraction",
-            )
-            return None
+        cd_str = content_disposition.decode("utf-8", errors="replace")
+        # Look for filename="..." (quoted) or filename=... (unquoted)
+        match = re.search(r'filename="([^"]+)"', cd_str)
+        if match:
+            return match.group(1)
+        match = re.search(r"filename=([^;\s]+)", cd_str)
+        if match:
+            return match.group(1)
         return None
 
     def _on_part_begin(self) -> None:
