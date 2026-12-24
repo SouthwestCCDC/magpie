@@ -17,7 +17,6 @@ from magpie.server.app import app
 from magpie.server.deps import (
     get_storage_service,
     require_admin_scope,
-    require_admin_scope_header,
     require_read_scope,
     require_write_scope,
 )
@@ -34,10 +33,6 @@ def _noop_require_admin_scope() -> TokenInfo:
 
 def _noop_require_write_scope() -> None:
     """No-op override for require_write_scope in tests."""
-
-
-def _noop_require_admin_scope_header() -> None:
-    """No-op override for require_admin_scope_header in tests."""
 
 
 def _noop_require_read_scope() -> None:
@@ -82,7 +77,6 @@ def client(test_storage_service: StorageService, test_config: MagpieSettings) ->
         get_storage_service: app.dependency_overrides.get(get_storage_service),
         get_magpie_settings: app.dependency_overrides.get(get_magpie_settings),
         require_admin_scope: app.dependency_overrides.get(require_admin_scope),
-        require_admin_scope_header: app.dependency_overrides.get(require_admin_scope_header),
         require_write_scope: app.dependency_overrides.get(require_write_scope),
         require_read_scope: app.dependency_overrides.get(require_read_scope),
     }
@@ -96,7 +90,6 @@ def client(test_storage_service: StorageService, test_config: MagpieSettings) ->
     app.dependency_overrides[get_storage_service] = override_storage_service
     app.dependency_overrides[get_magpie_settings] = override_settings
     app.dependency_overrides[require_admin_scope] = _noop_require_admin_scope
-    app.dependency_overrides[require_admin_scope_header] = _noop_require_admin_scope_header
     app.dependency_overrides[require_write_scope] = _noop_require_write_scope
     app.dependency_overrides[require_read_scope] = _noop_require_read_scope
     yield TestClient(app)
