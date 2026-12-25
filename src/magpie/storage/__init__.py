@@ -1,7 +1,6 @@
 """Storage operations - blobs, manifests, and tags."""
 
 from magpie.storage.blob import (
-    check_blob_exists,
     get_temp_path,
     read_blob,
     store_blob,
@@ -59,7 +58,6 @@ __all__ = [
     # Blob operations
     "store_blob",
     "read_blob",
-    "check_blob_exists",
     "get_temp_path",
     # Hash functions
     "compute_hash",

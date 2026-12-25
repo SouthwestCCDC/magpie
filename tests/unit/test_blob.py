@@ -9,7 +9,6 @@ import pytest
 
 from magpie.config import MagpieSettings
 from magpie.storage.blob import (
-    check_blob_exists,
     get_temp_path,
     read_blob,
     store_blob,
@@ -218,36 +217,3 @@ class TestReadBlob:
         result = read_blob(artifact_dir, hash_ref)
 
         assert result.exists()
-
-
-class TestCheckBlobExists:
-    """Tests for check_blob_exists function."""
-
-    def test_check_existing_blob_returns_true(
-        self, artifact_dir: Path, test_config: MagpieSettings
-    ) -> None:
-        """check_blob_exists should return True for existing blob."""
-        content = b"existing content"
-        stream = io.BytesIO(content)
-        full_hash, hash_ref, _ = store_blob(artifact_dir, stream, test_config)
-
-        # check_blob_exists works with full hash (converts to short internally)
-        result = check_blob_exists(artifact_dir, full_hash)
-
-        assert result is True
-
-    def test_check_missing_blob_returns_false(self, artifact_dir: Path) -> None:
-        """check_blob_exists should return False for missing blob."""
-        result = check_blob_exists(artifact_dir, "nonexistent123")
-        assert result is False
-
-    def test_check_with_at_prefix(self, artifact_dir: Path, test_config: MagpieSettings) -> None:
-        """check_blob_exists should handle @ prefix."""
-        content = b"prefix check content"
-        stream = io.BytesIO(content)
-        full_hash, hash_ref, _ = store_blob(artifact_dir, stream, test_config)
-
-        # Works with @ prefix (strips prefix and uses first 8 chars)
-        result = check_blob_exists(artifact_dir, hash_ref)
-
-        assert result is True
