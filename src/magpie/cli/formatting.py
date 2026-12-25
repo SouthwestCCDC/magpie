@@ -4,10 +4,9 @@ This module provides a unified output formatting system that supports multiple
 output formats (human-readable, JSON) across all CLI commands.
 
 Usage:
-    from magpie.cli.formatting import format_option, output_result, output_error, CommandResult
+    from magpie.cli.formatting import output_result, output_error, CommandResult
 
     @cli.command()
-    @format_option
     def my_command():
         try:
             # Do work...
@@ -28,15 +27,12 @@ import sys
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
-from functools import wraps
-from typing import TYPE_CHECKING, Any, Callable, NoReturn, TypeVar
+from typing import TYPE_CHECKING, Any, NoReturn
 
 import click
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
-
-F = TypeVar("F", bound=Callable[..., object])
 
 
 class OutputFormat(str, Enum):
@@ -45,36 +41,6 @@ class OutputFormat(str, Enum):
     HUMAN = "human"
     JSON = "json"
     # Future: TABLE = "table", XML = "xml"
-
-
-def format_option(func: F) -> F:
-    """Decorator that adds --format option to a command.
-
-    Stores the selected format in the Click context for use by output_result
-    and output_error.
-
-    Usage:
-        @cli.command()
-        @format_option
-        def my_command():
-            ...
-    """
-
-    @click.option(
-        "--format",
-        "output_format",
-        type=click.Choice([f.value for f in OutputFormat], case_sensitive=False),
-        default=OutputFormat.HUMAN.value,
-        help="Output format (default: human)",
-    )
-    @wraps(func)
-    def wrapper(*args: object, output_format: str, **kwargs: object) -> object:
-        ctx = click.get_current_context()
-        ctx.ensure_object(dict)
-        ctx.obj["output_format"] = OutputFormat(output_format)
-        return func(*args, **kwargs)
-
-    return wrapper  # type: ignore[return-value]
 
 
 def get_output_format() -> OutputFormat:
@@ -89,13 +55,8 @@ def get_output_format() -> OutputFormat:
     if ctx is None or ctx.obj is None:
         return OutputFormat.HUMAN
 
-    # Check if ctx.obj has output_format attribute (CLIContext or CTLContext)
     if hasattr(ctx.obj, "output_format"):
         return ctx.obj.output_format
-
-    # Fall back to dict-style access for format_option decorator usage
-    if isinstance(ctx.obj, dict):
-        return ctx.obj.get("output_format", OutputFormat.HUMAN)
 
     return OutputFormat.HUMAN
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import click
@@ -16,7 +17,7 @@ from magpie.cli.errors import (
     handle_response_error,
     mask_token,
 )
-from magpie.cli.formatting import format_option
+from magpie.cli.formatting import OutputFormat
 
 
 class TestBackwardCompatibility:
@@ -205,12 +206,11 @@ class TestHandleResponseError:
         response.json.return_value = {"detail": "Internal server error"}
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             handle_response_error(response, "Upload")
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "human"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.HUMAN))
         assert result.exit_code == 1
         assert "Upload failed (500): Internal server error" in result.output
 
@@ -221,12 +221,11 @@ class TestHandleResponseError:
         response.json.return_value = {"detail": "Unauthorized"}
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             handle_response_error(response, "Download", "mgp_secret123456")
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "human"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.HUMAN))
         # 401 should produce exit code 4 (AUTH_ERROR)
         assert result.exit_code == 4
         assert "token: ********3456" in result.output
@@ -238,12 +237,11 @@ class TestHandleResponseError:
         response.json.return_value = {"detail": "Resource not found"}
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             handle_response_error(response, "Info")
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "json"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.JSON))
         # 404 should produce exit code 3 (NOT_FOUND)
         assert result.exit_code == 3
 
@@ -259,12 +257,11 @@ class TestHandleResponseError:
         response.json.return_value = {"detail": "Token expired"}
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             handle_response_error(response, "Upload")
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "json"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.JSON))
         output = json.loads(result.output)
         assert output["error"]["code"] == "UNAUTHORIZED"
         assert output["error"]["message"] == "Token expired"
@@ -276,12 +273,11 @@ class TestHandleResponseError:
         response.json.return_value = {"detail": "Insufficient permissions"}
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             handle_response_error(response, "Delete")
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "json"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.JSON))
         output = json.loads(result.output)
         assert output["error"]["code"] == "FORBIDDEN"
         assert output["error"]["message"] == "Insufficient permissions"
@@ -293,12 +289,11 @@ class TestHandleResponseError:
         response.json.return_value = {"detail": "Database connection failed"}
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             handle_response_error(response, "Query")
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "json"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.JSON))
         output = json.loads(result.output)
         assert output["error"]["code"] == "SERVER_ERROR"
         assert output["error"]["message"] == "Database connection failed"
@@ -311,12 +306,11 @@ class TestHandleResponseError:
         response.text = "Bad Gateway: upstream server unavailable"
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             handle_response_error(response, "Proxy")
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "json"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.JSON))
         assert result.exit_code == 1
 
         output = json.loads(result.output)
@@ -332,12 +326,11 @@ class TestHandleResponseError:
         response.text = "Resource already exists"
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             handle_response_error(response, "Create")
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "json"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.JSON))
         output = json.loads(result.output)
         assert output["error"]["code"] == "CONFLICT"
         assert output["error"]["message"] == "Resource already exists"
@@ -350,11 +343,10 @@ class TestHandleResponseError:
         response.text = "Service Unavailable"
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             handle_response_error(response, "Health")
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "human"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.HUMAN))
         assert result.exit_code == 1
         assert "Health failed (503): Service Unavailable" in result.output
