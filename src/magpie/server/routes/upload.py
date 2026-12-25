@@ -89,26 +89,12 @@ class StreamingMultipartHandler:
         self._current_field_name: str | None = None
         self._current_header_name: bytes = b""
         self._current_header_value: bytes = b""
-        self._filename: str | None = None
         self._in_file_field = False
         self._total_bytes = 0  # Part body content bytes (all fields, for DoS prevention)
         self._file_bytes = 0  # File field data only (for accurate size reporting)
         self._file_part_found = False
         self._current_part_header_count = 0
         self._current_part_has_content_disposition = False
-
-    def _extract_filename(self, content_disposition: bytes) -> str | None:
-        """Extract filename from Content-Disposition header."""
-        # Parse: Content-Disposition: form-data; name="file"; filename="artifact.bin"
-        cd_str = content_disposition.decode("utf-8", errors="replace")
-        # Look for filename="..." (quoted) or filename=... (unquoted)
-        match = re.search(r'filename="([^"]+)"', cd_str)
-        if match:
-            return match.group(1)
-        match = re.search(r"filename=([^;\s]+)", cd_str)
-        if match:
-            return match.group(1)
-        return None
 
     def _on_part_begin(self) -> None:
         """Called when a new part begins."""
@@ -171,7 +157,6 @@ class StreamingMultipartHandler:
                     )
                 self._in_file_field = True
                 self._file_part_found = True
-                self._filename = self._extract_filename(header_value)
                 # Create temp file on data volume (not /tmp)
                 # Use os.fdopen to get a buffered file object that handles partial writes
                 temp_fd, temp_path = tempfile.mkstemp(
@@ -256,11 +241,6 @@ class StreamingMultipartHandler:
         if self._temp_file_path is None:
             return None
         return (self._temp_file_path, self._hasher.hexdigest(), self._file_bytes)
-
-    @property
-    def filename(self) -> str | None:
-        """Get the uploaded filename."""
-        return self._filename
 
 
 class UploadResponse(BaseModel):

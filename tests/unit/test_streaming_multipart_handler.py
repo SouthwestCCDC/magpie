@@ -606,50 +606,8 @@ class TestContentDispositionParsing:
         """Create a temporary directory for handler temp files."""
         return tmp_path
 
-    def test_quoted_filename(self, temp_dir: Path) -> None:
-        """Filename with quotes should be parsed correctly."""
-        handler = StreamingMultipartHandler(temp_dir, max_size=None)
-        boundary = b"test-boundary"
-
-        payload = (
-            b"--test-boundary\r\n"
-            b'Content-Disposition: form-data; name="file"; filename="test-artifact.bin"\r\n'
-            b"\r\n"
-            b"test content\r\n"
-            b"--test-boundary--\r\n"
-        )
-
-        parser = build_multipart_parser(boundary, handler)
-        parser.write(payload)
-        parser.finalize()
-        handler.finalize()
-
-        assert handler.filename == "test-artifact.bin"
-        handler.cleanup()
-
-    def test_unquoted_filename(self, temp_dir: Path) -> None:
-        """Filename without quotes should be parsed correctly."""
-        handler = StreamingMultipartHandler(temp_dir, max_size=None)
-        boundary = b"test-boundary"
-
-        payload = (
-            b"--test-boundary\r\n"
-            b'Content-Disposition: form-data; name="file"; filename=test.bin\r\n'
-            b"\r\n"
-            b"test content\r\n"
-            b"--test-boundary--\r\n"
-        )
-
-        parser = build_multipart_parser(boundary, handler)
-        parser.write(payload)
-        parser.finalize()
-        handler.finalize()
-
-        assert handler.filename == "test.bin"
-        handler.cleanup()
-
     def test_missing_filename(self, temp_dir: Path) -> None:
-        """Missing filename should result in None."""
+        """File part without a filename parameter should still be accepted."""
         handler = StreamingMultipartHandler(temp_dir, max_size=None)
         boundary = b"test-boundary"
 
@@ -666,28 +624,10 @@ class TestContentDispositionParsing:
         parser.finalize()
         handler.finalize()
 
-        assert handler.filename is None
+        result = handler.get_result()
+        assert result is not None
+        assert result[2] == len(b"test content")
         handler.cleanup()
-
-    def test_malformed_content_disposition_graceful(self, temp_dir: Path) -> None:
-        """Malformed Content-Disposition should be handled gracefully.
-
-        The _extract_filename method uses errors="replace" during decode, so invalid
-        UTF-8 sequences are replaced with replacement characters rather than raising.
-        This test verifies that malformed headers don't cause exceptions.
-        """
-        handler = StreamingMultipartHandler(temp_dir, max_size=None)
-
-        # Test the internal _extract_filename method directly
-        # Invalid UTF-8 sequence - will be replaced, not raise
-        malformed_header = b"form-data; filename=\xff\xfe"
-
-        # Should not raise an exception (graceful degradation)
-        # The actual return value depends on whether the regex matches after replacement
-        result = handler._extract_filename(malformed_header)
-
-        # Just verify the call succeeded without raising
-        assert isinstance(result, (str, type(None)))
 
     def test_missing_content_disposition_rejected(self, temp_dir: Path) -> None:
         """Part without Content-Disposition should be rejected."""
