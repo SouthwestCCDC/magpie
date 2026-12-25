@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import click
 from click.testing import CliRunner
@@ -11,7 +12,6 @@ from magpie.cli.formatting import (
     CommandResult,
     ErrorCode,
     OutputFormat,
-    format_option,
     get_output_format,
     http_status_to_error_code,
     is_json_output,
@@ -70,103 +70,12 @@ class TestCommandResult:
         assert result.data["versions"][0]["tags"] == ["latest"]
 
 
-class TestFormatOption:
-    """Tests for format_option decorator."""
-
-    def test_format_option_adds_option(self) -> None:
-        """Test that format_option decorator adds --format option."""
-
-        @click.command()
-        @format_option
-        def test_cmd() -> None:
-            pass
-
-        runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--help"])
-        assert "--format" in result.output
-        assert "human" in result.output
-        assert "json" in result.output
-
-    def test_format_option_default_human(self) -> None:
-        """Test that format defaults to human."""
-
-        @click.command()
-        @format_option
-        def test_cmd() -> None:
-            ctx = click.get_current_context()
-            fmt = ctx.obj.get("output_format")
-            click.echo(f"Format: {fmt.value}")
-
-        runner = CliRunner()
-        result = runner.invoke(test_cmd)
-        assert result.exit_code == 0
-        assert "Format: human" in result.output
-
-    def test_format_option_accepts_json(self) -> None:
-        """Test that --format json sets JSON format."""
-
-        @click.command()
-        @format_option
-        def test_cmd() -> None:
-            ctx = click.get_current_context()
-            fmt = ctx.obj.get("output_format")
-            click.echo(f"Format: {fmt.value}")
-
-        runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "json"])
-        assert result.exit_code == 0
-        assert "Format: json" in result.output
-
-    def test_format_option_case_insensitive(self) -> None:
-        """Test that --format option is case insensitive."""
-
-        @click.command()
-        @format_option
-        def test_cmd() -> None:
-            ctx = click.get_current_context()
-            fmt = ctx.obj.get("output_format")
-            click.echo(f"Format: {fmt.value}")
-
-        runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "JSON"])
-        assert result.exit_code == 0
-        assert "Format: json" in result.output
-
-    def test_format_option_invalid_value(self) -> None:
-        """Test that invalid format value is rejected."""
-
-        @click.command()
-        @format_option
-        def test_cmd() -> None:
-            pass
-
-        runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "invalid"])
-        assert result.exit_code != 0
-        assert "Invalid value" in result.output or "invalid" in result.output.lower()
-
-
 class TestGetOutputFormat:
     """Tests for get_output_format function."""
 
     def test_get_output_format_no_context(self) -> None:
         """Test default when no context available."""
         assert get_output_format() == OutputFormat.HUMAN
-
-    def test_get_output_format_from_dict(self) -> None:
-        """Test getting format from dict context."""
-
-        @click.command()
-        @click.pass_context
-        def test_cmd(ctx: click.Context) -> None:
-            ctx.ensure_object(dict)
-            ctx.obj["output_format"] = OutputFormat.JSON
-            fmt = get_output_format()
-            click.echo(f"Format: {fmt.value}")
-
-        runner = CliRunner()
-        result = runner.invoke(test_cmd)
-        assert "Format: json" in result.output
 
     def test_get_output_format_from_object(self) -> None:
         """Test getting format from object with output_format attribute."""
@@ -197,26 +106,24 @@ class TestIsJsonOutput:
         """Test that is_json_output returns True when JSON format."""
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             result = is_json_output()
             click.echo(f"JSON: {result}")
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "json"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.JSON))
         assert "JSON: True" in result.output
 
     def test_is_json_output_false_when_human(self) -> None:
         """Test that is_json_output returns False when human format."""
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             result = is_json_output()
             click.echo(f"JSON: {result}")
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "human"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.HUMAN))
         assert "JSON: False" in result.output
 
 
@@ -227,7 +134,6 @@ class TestOutputResult:
         """Test output_result in human format."""
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             output_result(
                 CommandResult(
@@ -237,7 +143,7 @@ class TestOutputResult:
             )
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "human"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.HUMAN))
         assert result.exit_code == 0
         assert result.output.strip() == "Human readable output"
 
@@ -245,7 +151,6 @@ class TestOutputResult:
         """Test output_result in JSON format."""
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             output_result(
                 CommandResult(
@@ -255,7 +160,7 @@ class TestOutputResult:
             )
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "json"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.JSON))
         assert result.exit_code == 0
 
         # Parse the JSON output
@@ -267,7 +172,6 @@ class TestOutputResult:
         """Test output_result JSON with nested data structures."""
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             output_result(
                 CommandResult(
@@ -282,7 +186,7 @@ class TestOutputResult:
             )
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "json"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.JSON))
         output = json.loads(result.output)
         assert output["status"] == "ok"
         assert output["data"]["artifact"] == "test/path"
@@ -296,12 +200,11 @@ class TestOutputError:
         """Test output_error in human format - exit code is non-zero."""
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             output_error(ErrorCode.NOT_FOUND, "Resource not found")
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "human"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.HUMAN))
         assert result.exit_code == 1
         # In Click 8.x+, stderr and stdout are mixed by default
         # Just check the error message appears
@@ -311,12 +214,11 @@ class TestOutputError:
         """Test output_error in JSON format - outputs JSON envelope."""
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             output_error(ErrorCode.NOT_FOUND, "Resource not found")
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "json"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.JSON))
         assert result.exit_code == 1
 
         # Parse the JSON error output (mixed into output in Click 8.x+)
@@ -329,24 +231,22 @@ class TestOutputError:
         """Test output_error with custom exit code."""
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             output_error(ErrorCode.VALIDATION_ERROR, "Invalid input", exit_code=2)
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "human"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.HUMAN))
         assert result.exit_code == 2
 
     def test_output_error_json_envelope_structure(self) -> None:
         """Test that JSON error has correct envelope structure."""
 
         @click.command()
-        @format_option
         def test_cmd() -> None:
             output_error(ErrorCode.SERVER_ERROR, "Server failed")
 
         runner = CliRunner()
-        result = runner.invoke(test_cmd, ["--format", "json"])
+        result = runner.invoke(test_cmd, obj=SimpleNamespace(output_format=OutputFormat.JSON))
         output = json.loads(result.output)
         assert "status" in output
         assert output["status"] == "error"
