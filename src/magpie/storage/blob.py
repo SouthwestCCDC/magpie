@@ -204,17 +204,3 @@ def store_blob_from_temp(
         # Clean up temp file if move fails (permissions, disk full, etc.)
         temp_file_path.unlink(missing_ok=True)
         raise
-
-
-def check_blob_exists(artifact_dir: Path, hash_ref: str) -> bool:
-    """Check if a blob exists.
-
-    Args:
-        artifact_dir: Path to artifact directory.
-        hash_ref: Hash reference (with or without @ prefix).
-
-    Returns:
-        True if blob exists, False otherwise.
-    """
-    path = blob_path(artifact_dir, hash_ref)
-    return path.exists()
