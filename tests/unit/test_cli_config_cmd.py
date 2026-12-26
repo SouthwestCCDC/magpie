@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -347,12 +348,6 @@ class TestConfigTomlOutput:
         """Test that output is valid TOML."""
         runner.invoke(cli, ["config", "--server", "https://test.com", "--token", "mgp_test123"])
 
-        # Try to parse the output with tomllib
-        try:
-            import tomllib
-        except ImportError:
-            import tomli as tomllib  # type: ignore[import-not-found,no-redef]
-
         content = config_path.read_bytes()
         data = tomllib.loads(content.decode())
 
@@ -364,11 +359,6 @@ class TestConfigTomlOutput:
         # Test with a token containing quotes
         runner.invoke(cli, ["config", "--token", 'mgp_test"quote'])
 
-        try:
-            import tomllib
-        except ImportError:
-            import tomli as tomllib  # type: ignore[import-not-found,no-redef]
-
         content = config_path.read_bytes()
         data = tomllib.loads(content.decode())
 
@@ -377,11 +367,6 @@ class TestConfigTomlOutput:
     def test_backslash_escaped(self, runner: CliRunner, config_path: Path) -> None:
         """Test that backslashes are properly escaped."""
         runner.invoke(cli, ["config", "--server", "https://test.com\\path"])
-
-        try:
-            import tomllib
-        except ImportError:
-            import tomli as tomllib  # type: ignore[import-not-found,no-redef]
 
         content = config_path.read_bytes()
         data = tomllib.loads(content.decode())
